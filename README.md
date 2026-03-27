@@ -296,14 +296,6 @@ The CSV filename doesn't contain any sample identifiers from the orientation fil
 
 Ensure the Excel orientation file has columns named "biomarkers", "compartment", and "sample_name".
 
-## License
-
-[Specify your license here]
-
-## Contact
-
-[Add contact information or maintainer details]
-
 ## Changelog
 
 ### Version 0.1.0
