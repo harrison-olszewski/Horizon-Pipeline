@@ -54,10 +54,11 @@ def clean_all_samples(input_folder, orientation_file, output_folder):
 
 
         # Load and clean the CSV
-        df = pd.read_csv(file, encoding="latin1")
+        try:
+            df = pd.read_csv(file, encoding="utf-8")
+        except UnicodeDecodeError:
+            df = pd.read_csv(file, encoding="latin1")
     
-        # Fix encoding
-        df.columns = df.columns.str.encode("latin1").str.decode("utf-8")
 
         # Remove BOM and whitespace
         df.columns = df.columns.str.replace("\ufeff", "", regex=False)
@@ -86,7 +87,7 @@ def clean_all_samples(input_folder, orientation_file, output_folder):
 
         # Save cleaned file
         cleaned_name = f"{sample_name}.csv"
-        df.to_csv(output_path / cleaned_name, index=False)
+        df.to_csv(output_path / cleaned_name, index=False, encoding="utf-8-sig")
 
         # Add to combined structures
         combined_rows.append(df)
@@ -94,8 +95,12 @@ def clean_all_samples(input_folder, orientation_file, output_folder):
 
 
     # Save area summary
+    area_folder = output_path / "area"
+    area_folder.mkdir(exist_ok=True)
+
     area_df = pd.DataFrame(area_summary)
-    area_df.to_csv(output_path / "sample_areas.csv", index=False)
+    area_df.to_csv(area_folder / "sample_areas.csv", index=False)
+
 
     return {
         "areas": output_path / "sample_areas.csv"

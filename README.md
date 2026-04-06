@@ -4,7 +4,7 @@ A Python package for processing and cleaning biomarker data from the PerkinElmer
 
 ## Overview
 
-The Horizon Pipeline automates the extraction, validation, and standardization of biomarker intensity data from Horizon CSV exports. It handles encoding issues, matches sample files to sample identifiers, normalizes column names, filters for relevant biomarkers, calculates tissue areas, and outputs cleaned data ready for downstream analysis.
+The Horizon Pipeline automates the extraction, validation, and standardization of biomarker intensity data from Horizon CSV exports. It handles encoding issues, matches sample files to sample identifiers, normalizes column names, filters for relevant biomarkers, calculates tissue areas, and outputs cleaned data ready for downstream analysis. Additionally, it computes phenotype counts, densities, and percentages based on biomarker expression thresholds defined in the orientation file.
 
 ## Features
 
@@ -16,6 +16,7 @@ The Horizon Pipeline automates the extraction, validation, and standardization o
 - **Data Validation**: Detects duplicate columns, missing values, and malformed data with clear error messages
 - **Metadata Preservation**: Maintains sample names, spatial coordinates (X/Y position), class information, and calculated areas
 - **Batch Processing**: Processes entire folders of CSV files in a single command
+- **Metrics Computation**: Calculates phenotype counts, cell densities, and percentages based on biomarker thresholds
 
 ## Installation
 
@@ -103,10 +104,19 @@ Use the pipeline in your own Python code:
 
 ```python
 from horizon_pipeline.cleaning.sample_cleaner import clean_all_samples
+from horizon_pipeline.summary_extraction.metrics_pipeline import run_metrics_pipeline
 
-result = clean_all_samples(
+# Clean the raw data
+clean_all_samples(
     input_folder="path/to/input",
     orientation_file="path/to/orientation.xlsx",
+    output_folder="path/to/output"
+)
+
+# Compute metrics on cleaned data
+run_metrics_pipeline(
+    orientation_path="path/to/orientation.xlsx",
+    cleaned_csv_folder="path/to/output",
     output_folder="path/to/output"
 )
 ```
@@ -123,10 +133,12 @@ result = clean_all_samples(
 ### Orientation File (Excel)
 
 - **Format**: .xlsx Excel file with columns:
-  - `biomarkers`: Biomarker names (e.g., FOXP3, CD14, CD31)
+  - `biomarkers`: Biomarker names (e.g., FOXP3, CD8, CD31)
   - `compartment`: Cellular compartment (Nuclei, Cell, Cytoplasm)
   - `sample_name`: Sample identifiers for matching
-- **Purpose**: Defines which biomarkers to extract and their expected cellular locations
+  - `phenotypes`: Phenotype definitions based on biomarker expression thresholds
+  - `percentage_rules`: Rules for calculating percentages of cell populations
+- **Purpose**: Defines which biomarkers to extract, their expected cellular locations, phenotype classifications, and percentage calculations
 
 ## Test Data
 
@@ -136,7 +148,7 @@ The repository includes example data for testing and demonstration:
   - `Sample-01_feature_table.csv`: Example data with biomarker measurements
   - `Sample-02_feature_table.csv`: Additional sample data
 - **`test data/Orientation File.xlsx`**: Example orientation file defining:
-  - Biomarkers: FOXP3, CD14, CD31, etc.
+  - Biomarkers: FOXP3, CD8, CD31, etc.
   - Compartments: Nuclei, Cell, Cytoplasm
   - Sample names for matching
 
@@ -156,6 +168,12 @@ The pipeline generates the following files in the output folder:
    - Summary of calculated tissue area for each sample
    - Columns: `sample_name`, `area` (in μm²)
 
+3. **`summary/metrics_output.xlsx`**
+   - Excel file with three sheets:
+     - **Counts**: Phenotype counts per sample
+     - **Densities**: Cell densities per mm² per sample
+     - **Percentages**: Percentage distributions based on defined rules
+
 ## Processing Steps
 
 The pipeline performs the following operations in sequence:
@@ -169,7 +187,11 @@ The pipeline performs the following operations in sequence:
 7. **Data Filtering**: Removes exclusion rows and biomarkers not in orientation file
 8. **Position Filtering**: Removes rows without valid X/Y coordinates
 9. **Compartment Validation**: Verifies biomarkers are in expected cellular compartments
-10. **Output**: Saves cleaned CSVs and area summary
+10. **Output Cleaned Data**: Saves cleaned CSVs and area summary
+11. **Phenotype Counting**: Classifies cells into phenotypes based on biomarker thresholds
+12. **Density Calculation**: Computes cell densities per unit area
+13. **Percentage Calculation**: Calculates population percentages using defined rules
+14. **Metrics Output**: Saves counts, densities, and percentages to Excel file
 
 ## Project Structure
 
@@ -193,9 +215,15 @@ Horizon Pipeline/
 │       │   ├── clean_column_names.py       # Column name standardization
 │       │   ├── select_biomarker_columns.py # Biomarker filtering and validation
 │       │   └── calculate_sample_area.py    # Area calculation from annotations
-│       └── io/
+│       ├── io/
+│       │   ├── __init__.py
+│       │   └── orientation_reader.py       # Orientation file reader
+│       └── summary_extraction/
 │           ├── __init__.py
-│           └── orientation_reader.py       # Orientation file reader
+│           ├── metrics_pipeline.py         # Metrics computation orchestrator
+│           ├── phenotype_counter.py        # Phenotype classification logic
+│           ├── density_calculator.py       # Density calculations
+│           └── percentage_calculator.py    # Percentage calculations
 └── horizon_pipeline.egg-info/  # Package metadata (auto-generated)
 ```
 
@@ -295,8 +323,6 @@ The CSV filename doesn't contain any sample identifiers from the orientation fil
 ### Missing required columns in orientation file
 
 Ensure the Excel orientation file has columns named "biomarkers", "compartment", and "sample_name".
-
-## Changelog
 
 ### Version 0.1.0
 

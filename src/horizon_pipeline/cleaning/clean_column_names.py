@@ -12,9 +12,8 @@ def clean_column_names(df, biomarkers, filename):
 
     df = df.copy()
 
-    # ------------------------------------------------------------
-    # 1. Fix encoding issues (Î¼ → μ, Â² → ²)
-    # ------------------------------------------------------------
+
+    # Fix encoding 
     df.columns = (
         df.columns
         .str.replace("Î¼", "μ", regex=False)
@@ -22,23 +21,19 @@ def clean_column_names(df, biomarkers, filename):
         .str.replace("Â²", "²", regex=False)
     )
 
-    # ------------------------------------------------------------
-    # 2. Detect duplicate raw column names
-    # ------------------------------------------------------------
+
+    # Detect duplicate raw column names
     duplicates = df.columns[df.columns.duplicated()].tolist()
     if duplicates:
         raise ValueError(
             f"Duplicate column names detected in input file '{filename}': {duplicates}"
         )
 
-    # ------------------------------------------------------------
-    # 3. Prepare biomarker list for exact matching
-    # ------------------------------------------------------------
+
+    #  Prepare biomarker list for exact matching
     biomarkers_clean = [b.strip() for b in biomarkers]
 
-    # ------------------------------------------------------------
-    # 4. Horizon column parser
-    # ------------------------------------------------------------
+    # Horizon column parser
     def parse_horizon_column(col):
         """
         Parse Horizon-style biomarker columns such as:
@@ -55,9 +50,8 @@ def clean_column_names(df, biomarkers, filename):
         )
         col = re.sub(r"\(distance\s+\d+(\.\d+)?\s+px\)/", "", col)
 
-        # -------------------------
+
         # Compartment extraction
-        # -------------------------
         comp_match = re.match(r"^(Nuclei|Cell|Cells|Cytoplasm)", col_norm, flags=re.IGNORECASE)
         if not comp_match:
             return None
@@ -73,9 +67,8 @@ def clean_column_names(df, biomarkers, filename):
         else:
             return None
 
-        # -------------------------
+
         # Measurement extraction
-        # -------------------------
         if "Threshold" in col:
             measurement = "Threshold"
         elif "Mean Intensity" in col:
@@ -84,9 +77,8 @@ def clean_column_names(df, biomarkers, filename):
             return None
 
 
-        # -------------------------
+
         # Biomarker extraction
-        # -------------------------
         paren = re.search(r"\((.*?)\)", col)
         if not paren:
             return None
@@ -104,14 +96,12 @@ def clean_column_names(df, biomarkers, filename):
 
         if biomarker_found is None:
             return None
-        # -------------------------
+
         # Build final cleaned name
-        # -------------------------
         return f"{compartment} {biomarker_found} {measurement}"
 
-    # ------------------------------------------------------------
+
     # 5. Apply renaming logic
-    # ------------------------------------------------------------
     new_columns = {}
 
     for col in df.columns:
@@ -120,9 +110,8 @@ def clean_column_names(df, biomarkers, filename):
 
     df.rename(columns=new_columns, inplace=True)
 
-    # ------------------------------------------------------------
-    # 6. Detect duplicates AFTER cleaning
-    # ------------------------------------------------------------
+
+    # 6. Detect duplicates after cleaning
     duplicates_after = df.columns[df.columns.duplicated()].tolist()
     if duplicates_after:
         raise ValueError(
