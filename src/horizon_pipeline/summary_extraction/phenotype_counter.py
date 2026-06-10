@@ -100,3 +100,31 @@ def count_phenotypes_in_folder(folder_path, phenotype_list, biomarker_list):
         results[sample_name] = sample_counts
 
     return results
+
+def count_phenotypes_by_roi(folder_path, phenotype_list, biomarker_list):
+    results = {}
+
+    for file in os.listdir(folder_path):
+        if not file.lower().endswith(".csv"):
+            continue
+
+        sample_name = os.path.splitext(file)[0]
+        df = pd.read_csv(os.path.join(folder_path, file))
+
+        if "Class group" not in df.columns:
+            raise ValueError("Missing 'Class group' column for ROI assignment")
+
+        results[sample_name] = {}
+
+        for roi, roi_df in df.groupby("Class group"):
+            roi_df = roi_df.reset_index(drop=True)   # ⭐ FIX HERE
+
+            roi_counts = {}
+            for phenotype in phenotype_list:
+                roi_counts[phenotype] = count_cells_for_phenotype(
+                    roi_df, phenotype, biomarker_list
+                )
+
+            results[sample_name][roi] = roi_counts
+
+    return results
